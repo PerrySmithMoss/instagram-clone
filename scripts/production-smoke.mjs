@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+
+const origin = "https://instagram-clone-perrysmithmoss.vercel.app";
+const pattern =
+  /^https:\/\/instagram-clone-ohdn-[a-z0-9]+-perrysmithmoss-projects\.vercel\.app$/;
+const shellTitle = "Photo Journal | Independent photo-sharing demo";
+const pages = [
+  ["/", shellTitle],
+  ["/about", "About this demo | Photo Journal"],
+  ["/accounts/password/reset", shellTitle],
+];
+
+export async function verifyDeployment(
+  deploymentUrl,
+  revision,
+  request = fetch,
+) {
+  assert.match(deploymentUrl ?? "", pattern, "Unexpected deployment URL");
+  assert.match(revision ?? "", /^[a-f0-9]{40}$/, "Expected a full Git SHA");
+  const host = new URL(deploymentUrl).hostname;
+
+  for (const [path, title] of pages) {
+    const response = await request(new URL(path, origin), {
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    assert.equal(response.status, 200, path + " did not return HTTP 200");
+    assert.ok(
+      response.headers.get("x-app-revision") === revision,
+      "Web serves a different revision",
+    );
+    assert.ok(
+      response.headers.get("x-app-deployment") === host,
+      "Web serves a different deployment",
+    );
+    const html = (await response.text()).replace(/<!--[^]*?-->/g, "");
+    assert.ok(
+      html.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1] === title,
+      path + " did not show the expected page title",
+    );
+    assert.ok(
+      html.includes('aria-label="Independent demo notice"'),
+      path + " did not show the independent demo notice",
+    );
+    assert.ok(
+      html.includes('"page":' + JSON.stringify(path)),
+      path + " did not return the requested app route",
+    );
+  }
+
+  return { result: "passed", revision, deploymentUrl, origin };
+}
+
+if (import.meta.main) {
+  try {
+    console.log(
+      JSON.stringify(await verifyDeployment(...process.argv.slice(2, 4))),
+    );
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

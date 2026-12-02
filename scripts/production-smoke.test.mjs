@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { verifyDeployment } from "./production-smoke.mjs";
+
+const revision = "a".repeat(40);
+const host = "instagram-clone-ohdn-fixture-perrysmithmoss-projects.vercel.app";
+const deployment = "https://" + host;
+const origin = "https://instagram-clone-perrysmithmoss.vercel.app";
+const shellTitle = "Photo Journal | Independent photo-sharing demo";
+const routes = {
+  "/": shellTitle,
+  "/about": "About this demo | Photo Journal",
+  "/accounts/password/reset": shellTitle,
+};
+
+function page(
+  path,
+  {
+    status = 200,
+    sha = revision,
+    deploymentHost = host,
+    title = routes[path],
+    notice = true,
+    route = path,
+  } = {},
+) {
+  return new Response(
+    `<title>${title}</title>${notice ? '<aside aria-label="Independent demo notice"></aside>' : ""}<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ page: route })}</script>`,
+    {
+      status,
+      headers: { "x-app-revision": sha, "x-app-deployment": deploymentHost },
+    },
+  );
+}
+
+test("checks login, the account notice and reset without authenticating", async () => {
+  const paths = [];
+  const result = await verifyDeployment(
+    deployment,
+    revision,
+    async (url, options) => {
+      assert.equal(url.origin, origin);
+      assert.equal(options.redirect, "manual");
+      assert.equal(options.cache, "no-store");
+      paths.push(url.pathname);
+      return page(url.pathname);
+    },
+  );
+  assert.deepEqual(paths, Object.keys(routes));
+  assert.deepEqual(result, {
+    result: "passed",
+    revision,
+    deploymentUrl: deployment,
+    origin,
+  });
+});
+
+test("rejects stale releases, protected or suspended responses and incomplete pages", async () => {
+  for (const [fixture, message] of [
+    [{ sha: "b".repeat(40) }, /different revision/],
+    [{ deploymentHost: "superseded.vercel.app" }, /different deployment/],
+    [{ status: 302 }, /HTTP 200/],
+    [{ status: 451 }, /HTTP 200/],
+    [{ title: "Another site" }, /expected page title/],
+    [{ notice: false }, /independent demo notice/],
+    [{ route: "/unrelated" }, /requested app route/],
+  ]) {
+    await assert.rejects(
+      verifyDeployment(deployment, revision, async (url) =>
+        page(url.pathname, fixture),
+      ),
+      message,
+    );
+  }
+});
+
+test("rejects an untrusted deployment before making any request", async () => {
+  await assert.rejects(
+    verifyDeployment(origin, revision, async () =>
+      assert.fail("unexpected request"),
+    ),
+    /Unexpected deployment URL/,
+  );
+});
