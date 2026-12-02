@@ -34,17 +34,25 @@ export async function verifyDeployment(
       response.headers.get("x-app-deployment") === host,
       "Web serves a different deployment",
     );
-    const html = (await response.text()).replace(/<!--[^]*?-->/g, "");
+    // Keep comment boundaries so incomplete markup cannot form a new marker.
+    const sections = (await response.text()).split(/<!--[\s\S]*?(?:-->|$)/);
+    const pageTitle = sections
+      .map((section) => section.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1])
+      .find((value) => value !== undefined);
     assert.ok(
-      html.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1] === title,
+      pageTitle === title,
       path + " did not show the expected page title",
     );
     assert.ok(
-      html.includes('aria-label="Independent demo notice"'),
+      sections.some((section) =>
+        section.includes('aria-label="Independent demo notice"'),
+      ),
       path + " did not show the independent demo notice",
     );
     assert.ok(
-      html.includes('"page":' + JSON.stringify(path)),
+      sections.some((section) =>
+        section.includes('"page":' + JSON.stringify(path)),
+      ),
       path + " did not return the requested app route",
     );
   }

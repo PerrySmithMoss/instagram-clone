@@ -22,10 +22,13 @@ function page(
     title = routes[path],
     notice = true,
     route = path,
+    transform = (html) => html,
   } = {},
 ) {
   return new Response(
-    `<title>${title}</title>${notice ? '<aside aria-label="Independent demo notice"></aside>' : ""}<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ page: route })}</script>`,
+    transform(
+      `<title>${title}</title>${notice ? '<aside aria-label="Independent demo notice"></aside>' : ""}<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ page: route })}</script>`,
+    ),
     {
       status,
       headers: { "x-app-revision": sha, "x-app-deployment": deploymentHost },
@@ -43,7 +46,9 @@ test("checks login, the account notice and reset without authenticating", async 
       assert.equal(options.redirect, "manual");
       assert.equal(options.cache, "no-store");
       paths.push(url.pathname);
-      return page(url.pathname);
+      return page(url.pathname, {
+        transform: (html) => "<!-- <title>Hidden title</title> -->" + html,
+      });
     },
   );
   assert.deepEqual(paths, Object.keys(routes));
@@ -68,6 +73,28 @@ test("rejects stale releases, protected or suspended responses and incomplete pa
     await assert.rejects(
       verifyDeployment(deployment, revision, async (url) =>
         page(url.pathname, fixture),
+      ),
+      message,
+    );
+  }
+});
+
+test("ignores markers inside comments or split across a comment", async () => {
+  for (const [marker, replacement, message] of [
+    ["<title>", "<ti<!-- comment -->tle>", /expected page title/],
+    [
+      '<aside aria-label="Independent demo notice"></aside>',
+      '<!-- <aside aria-label="Independent demo notice"></aside> -->',
+      /independent demo notice/,
+    ],
+    ['"page":', '"pa<!-- comment -->ge":', /requested app route/],
+    ['"page":', '<!-- "page":', /requested app route/],
+  ]) {
+    await assert.rejects(
+      verifyDeployment(deployment, revision, async (url) =>
+        page(url.pathname, {
+          transform: (html) => html.replace(marker, replacement),
+        }),
       ),
       message,
     );
