@@ -33,6 +33,8 @@ Browser tests stub Firebase Authentication requests, so they do not create accou
 
 GitHub Actions runs these checks and CodeQL's `security-and-quality` query suite on pushes and pull requests. Workflow actions are pinned to verified commit SHAs.
 
+On a pull request, the quality job fetches GitHub’s proposed merge and both parents from the base repository. It checks that the second parent is the event’s PR head and that both trees are identical, then runs the suite on the PR head. If the trees differ, update the PR branch and rerun the checks. CodeQL fetches the PR head through the base repository’s pull request ref and verifies its SHA before scanning.
+
 ## Dependency compatibility
 
 - Next.js 16, React 19, Firebase 13, and Tailwind CSS 4 are used throughout the app.
