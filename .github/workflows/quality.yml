@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   checks:
+    name: Verify maintenance candidate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -25,6 +26,13 @@ jobs:
       NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID: G-DEMO
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify the checked out candidate revision
+        env:
+          EXPECTED_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_REVISION"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
