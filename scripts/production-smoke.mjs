@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-const origin = "https://instagram-clone-perrysmithmoss.vercel.app";
+const publicOrigin = "https://instagram-clone-perrysmithmoss.vercel.app";
 const pattern =
   /^https:\/\/instagram-clone-ohdn-[a-z0-9]+-perrysmithmoss-projects\.vercel\.app$/;
 const shellTitle = "Photo Journal | Independent photo-sharing demo";
@@ -17,10 +17,12 @@ export async function verifyDeployment(
 ) {
   assert.match(deploymentUrl ?? "", pattern, "Unexpected deployment URL");
   assert.match(revision ?? "", /^[a-f0-9]{40}$/, "Expected a full Git SHA");
-  const host = new URL(deploymentUrl).hostname;
+  const selectedDeploymentHost = new URL(deploymentUrl).hostname;
 
+  // Vercel's build-time stamps bind each public response to the selected
+  // immutable deployment. Check every route in case the alias is repointed.
   for (const [path, title] of pages) {
-    const response = await request(new URL(path, origin), {
+    const response = await request(new URL(path, publicOrigin), {
       redirect: "manual",
       cache: "no-store",
       signal: AbortSignal.timeout(8_000),
@@ -31,7 +33,7 @@ export async function verifyDeployment(
       "Web serves a different revision",
     );
     assert.ok(
-      response.headers.get("x-app-deployment") === host,
+      response.headers.get("x-app-deployment") === selectedDeploymentHost,
       "Web serves a different deployment",
     );
     // Keep comment boundaries so incomplete markup cannot form a new marker.
@@ -57,7 +59,7 @@ export async function verifyDeployment(
     );
   }
 
-  return { result: "passed", revision, deploymentUrl, origin };
+  return { result: "passed", revision, deploymentUrl, origin: publicOrigin };
 }
 
 if (import.meta.main) {

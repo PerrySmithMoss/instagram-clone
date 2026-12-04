@@ -60,6 +60,20 @@ test("checks login, the account notice and reset without authenticating", async 
   });
 });
 
+test("the public alias must serve the selected deployment on every route", async () => {
+  const priorDeployment =
+    "instagram-clone-ohdn-previous-perrysmithmoss-projects.vercel.app";
+  await assert.rejects(
+    verifyDeployment(deployment, revision, async (url) => {
+      assert.equal(url.origin, origin);
+      return page(url.pathname, {
+        deploymentHost: url.pathname === "/" ? host : priorDeployment,
+      });
+    }),
+    /different deployment/,
+  );
+});
+
 test("rejects stale releases, protected or suspended responses and incomplete pages", async () => {
   for (const [fixture, message] of [
     [{ sha: "b".repeat(40) }, /different revision/],
