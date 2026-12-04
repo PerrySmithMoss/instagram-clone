@@ -19,6 +19,7 @@ function page(
     status = 200,
     sha = revision,
     deploymentHost = host,
+    contentType = "text/html",
     title = routes[path],
     notice = true,
     route = path,
@@ -31,7 +32,11 @@ function page(
     ),
     {
       status,
-      headers: { "x-app-revision": sha, "x-app-deployment": deploymentHost },
+      headers: {
+        "content-type": contentType,
+        "x-app-revision": sha,
+        "x-app-deployment": deploymentHost,
+      },
     },
   );
 }
@@ -80,6 +85,7 @@ test("rejects stale releases, protected or suspended responses and incomplete pa
     [{ deploymentHost: "superseded.vercel.app" }, /different deployment/],
     [{ status: 302 }, /HTTP 200/],
     [{ status: 451 }, /HTTP 200/],
+    [{ contentType: "text/plain" }, /did not return HTML/],
     [{ title: "Another site" }, /expected page title/],
     [{ notice: false }, /independent demo notice/],
     [{ route: "/unrelated" }, /requested app route/],
@@ -102,7 +108,56 @@ test("ignores markers inside comments or split across a comment", async () => {
       /independent demo notice/,
     ],
     ['"page":', '"pa<!-- comment -->ge":', /requested app route/],
-    ['"page":', '<!-- "page":', /requested app route/],
+    ['"page":', '<!-- "page":', /invalid Next.js page metadata/],
+  ]) {
+    await assert.rejects(
+      verifyDeployment(deployment, revision, async (url) =>
+        page(url.pathname, {
+          transform: (html) => html.replace(marker, replacement),
+        }),
+      ),
+      message,
+    );
+  }
+});
+
+test("rejects invisible notices and markers outside the app's page metadata", async () => {
+  const notice = '<aside aria-label="Independent demo notice"></aside>';
+  for (const [marker, replacement, message] of [
+    [notice, "<template>" + notice + "</template>", /independent demo notice/],
+    [notice, "<script>" + notice + "</script>", /independent demo notice/],
+    [
+      notice,
+      "<section hidden>" + notice + "</section>",
+      /independent demo notice/,
+    ],
+    [
+      notice,
+      "<section inert>" + notice + "</section>",
+      /independent demo notice/,
+    ],
+    [
+      notice,
+      '<div aria-hidden="true">' + notice + "</div>",
+      /independent demo notice/,
+    ],
+    [
+      notice,
+      '<div style="display:none">' + notice + "</div>",
+      /independent demo notice/,
+    ],
+    ['id="__NEXT_DATA__"', 'id="unrelated"', /Next.js page metadata/],
+    ['type="application/json"', 'type="text/plain"', /Next.js page metadata/],
+    [
+      '"page":"/"',
+      '"page":"/other","props":{"page":"/"}',
+      /requested app route/,
+    ],
+    [
+      "</script>",
+      '</script><script id="__NEXT_DATA__" type="application/json">{}</script>',
+      /Next.js page metadata/,
+    ],
   ]) {
     await assert.rejects(
       verifyDeployment(deployment, revision, async (url) =>
