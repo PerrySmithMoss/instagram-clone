@@ -4660,10 +4660,10 @@ webidl-conversions@^8.0.1:
   resolved "https://registry.yarnpkg.com/webidl-conversions/-/webidl-conversions-8.0.1.tgz#0657e571fe6f06fcb15ca50ed1fdbcb495cd1686"
   integrity sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==
 
-websocket-driver@0.8.1, websocket-driver@>=0.5.1:
-  version "0.8.1"
-  resolved "https://registry.yarnpkg.com/websocket-driver/-/websocket-driver-0.8.1.tgz#8f0032e8bed906f190a31ae13ecc68bc4b669073"
-  integrity sha512-Pp2Dio/XE6xCI5if9noFTRpnFsHI6g/bC2IPzKWWtjHodk9v8v8xOHE/XQl64fLiNuJlDSK7gsFdVB+W08Z7Zw==
+websocket-driver@0.8.2, websocket-driver@>=0.5.1:
+  version "0.8.2"
+  resolved "https://registry.yarnpkg.com/websocket-driver/-/websocket-driver-0.8.2.tgz#d7846283ac667baa6b252d2967e91c980ccb206d"
+  integrity sha512-ibgpDbtuNYeh1AAm5iJvtGDMKMFGytmQ5wT7Ti6idUI/qbuITYxkyrHVEYNpl58VBbjvlGz3eNFKStiuZGuLNg==
   dependencies:
     http-parser-js ">=0.5.1"
     safe-buffer ">=5.1.0"

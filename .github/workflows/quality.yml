@@ -32,6 +32,7 @@ jobs:
       - run: yarn install --frozen-lockfile
       - run: yarn format:check
       - run: yarn run check
+      - run: node --test scripts/production-smoke.test.mjs
       - run: yarn audit
       - run: yarn playwright install --with-deps chromium
       - run: yarn test:e2e
