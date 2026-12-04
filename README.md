@@ -35,6 +35,8 @@ GitHub Actions runs these checks and CodeQL's `security-and-quality` query suite
 
 On a pull request, the quality job fetches GitHub’s proposed merge and both parents from the base repository. It checks that the second parent is the event’s PR head and that both trees are identical, then runs the suite on the PR head. If the trees differ, update the PR branch and rerun the checks. CodeQL fetches the PR head through the base repository’s pull request ref and verifies its SHA before scanning.
 
+The [Mac maintenance worker](https://github.com/PerrySmithMoss/repo-maintenance/pull/24) verifies the candidate’s entire `.github/workflows` directory independently before accepting the hosted results. Its Photo Journal configuration pins the reviewed enrollment tree for this rollout. For subsequent target revisions, a change from the target branch’s workflow tree requires a separate operator review in the maintenance repository.
+
 ## Dependency compatibility
 
 - Next.js 16, React 19, Firebase 13, and Tailwind CSS 4 are used throughout the app.
