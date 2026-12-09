@@ -89,7 +89,17 @@ function report() {
 
   // One completed check per observed attempt. GitHub rotates old checks of the same name.
   const name = "Photo Journal production probe";
-  const target = `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}`;
+  const run = Number(env.GITHUB_RUN_ID);
+  const attempt = Number(GITHUB_RUN_ATTEMPT);
+  if (
+    !Number.isSafeInteger(run) ||
+    run < 1 ||
+    !Number.isSafeInteger(attempt) ||
+    attempt < 1
+  ) {
+    throw Error("Missing workflow run or attempt identity");
+  }
+  const target = `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${run}/attempts/${attempt}`;
   execFileSync(
     "gh",
     ["api", "--method", "POST", root + "/check-runs", "--input", "-"],
@@ -105,6 +115,8 @@ function report() {
           status: active.status,
           origin,
           url: active.url,
+          run,
+          attempt,
         }),
         started_at: env.PROBE_STARTED,
         completed_at: env.PROBE_COMPLETED,

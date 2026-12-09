@@ -315,6 +315,8 @@ test("the report binds each finished probe to the deployment and workflow attemp
       status: 202,
       origin,
       url: deployment,
+      run: 333,
+      attempt: 2,
     });
     assert.match(report.summary, /101\/202/);
   }
