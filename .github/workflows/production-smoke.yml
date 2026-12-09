@@ -93,7 +93,10 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
-      - name: Record the result for this deployment
+      - name: >-
+          Record production ${{ needs.release.outputs.deployment }}/${{ needs.release.outputs.status }}
+          at ${{ needs.release.outputs.sha }}
+          from ${{ needs.smoke.outputs.started }} to ${{ needs.smoke.outputs.completed }}
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOYMENT_ID: ${{ needs.release.outputs.deployment }}
