@@ -26,10 +26,16 @@ test("worker health gives only the owner-scheduled default-branch job access", (
 });
 
 test("worker health pins private code and only gives the report writer its credential", () => {
-  assert.match(
-    workflow,
-    /repository: PerrySmithMoss\/repo-maintenance\n\s+ref: "[0-9a-f]{40}"/,
+  const pin = (source) =>
+    source.match(
+      /repository: PerrySmithMoss\/repo-maintenance\n\s+ref: "([0-9a-f]{40})"/,
+    )?.[1];
+  const notifier = readFileSync(
+    new URL("../.github/workflows/production-smoke-email.yml", import.meta.url),
+    "utf8",
   );
+  assert.ok(pin(workflow));
+  assert.equal(pin(notifier), pin(workflow));
   assert.match(workflow, /^          persist-credentials: false$/m);
   const report = workflow.split("run: node scripts/hosted-health.ts");
   assert.equal(report.length, 2);
