@@ -192,13 +192,15 @@ function releaseFixture(t) {
     `#!${process.execPath}
 const fs = require("node:fs");
 const args = process.argv.slice(2);
-fs.appendFileSync(process.env.FIXTURE_LOG, JSON.stringify(args) + "\\n");
 const endpoint = args[1];
+fs.appendFileSync(process.env.FIXTURE_LOG, JSON.stringify({
+  args, body: endpoint === "--method" ? JSON.parse(fs.readFileSync(0, "utf8")) : undefined,
+}) + "\\n");
 const release = JSON.parse(process.env.FIXTURE_RELEASE);
 if (process.env.FIXTURE_API_ERROR) process.exit(1);
-if (endpoint.endsWith("git/ref/heads/main")) console.log("b".repeat(40));
-else if (endpoint.includes("/statuses?")) console.log(JSON.stringify(release.status));
-else if (endpoint.includes("/deployments?")) console.log(JSON.stringify(release.deployment));
+if (endpoint.endsWith("git/ref/heads/main")) console.log(JSON.stringify({object: {sha: "b".repeat(40)}}));
+else if (endpoint.includes("/statuses?")) console.log(JSON.stringify([release.status]));
+else if (endpoint.includes("/deployments?")) console.log(JSON.stringify([release.deployment]));
 else if (args[1] !== "--method" || args[2] !== "POST" || !args[3].endsWith("/check-runs")) process.exit(1);
 `,
     { mode: 0o700 },
@@ -222,9 +224,9 @@ else if (args[1] !== "--method" || args[2] !== "POST" || !args[3].endsWith("/che
     const summary = join(dir, "summary");
     for (const file of [output, log, summary]) writeFileSync(file, "");
     const command = fileURLToPath(
-      new URL("./production-release.sh", import.meta.url),
+      new URL("./production-release.mjs", import.meta.url),
     );
-    const result = spawnSync("bash", [command, stage], {
+    const result = spawnSync(process.execPath, [command, stage], {
       encoding: "utf8",
       env: {
         PATH: dir + ":" + process.env.PATH,
@@ -274,7 +276,7 @@ test("scheduled and manual probes select the active release after main advances"
     );
     assert.equal(selection.calls.length, 2);
     assert.ok(
-      selection.calls.every((args) => args[1].includes("/deployments")),
+      selection.calls.every(({ args }) => args[1].includes("/deployments")),
     );
   }
   const delayed = run("select", {
@@ -284,7 +286,7 @@ test("scheduled and manual probes select the active release after main advances"
     EVENT_REVISION: revision,
   });
   assert.equal(delayed.output, "");
-  assert.ok(delayed.calls.at(-1)[1].endsWith("/git/ref/heads/main"));
+  assert.ok(delayed.calls.at(-1).args[1].endsWith("/git/ref/heads/main"));
   release.status.state = "pending";
   const pending = run("select");
   assert.equal(pending.output, "");
@@ -300,17 +302,15 @@ test("the report binds each finished probe to the deployment and workflow attemp
   for (const outcome of ["success", "failure"]) {
     const report = run("report", { JOB: outcome, PROBE: outcome });
     assert.equal(report.result.status, 0, report.result.stderr);
-    const write = report.calls.at(-1);
-    assert.ok(write[3].endsWith("/check-runs"));
-    assert.ok(write.includes("head_sha=" + revision));
-    assert.ok(write.includes("conclusion=" + outcome));
-    assert.ok(
-      write.includes(
-        "details_url=https://github.com/PerrySmithMoss/instagram-clone/actions/runs/333/attempts/2",
-      ),
+    const { args, body } = report.calls.at(-1);
+    assert.ok(args[3].endsWith("/check-runs"));
+    assert.equal(body.head_sha, revision);
+    assert.equal(body.conclusion, outcome);
+    assert.equal(
+      body.details_url,
+      "https://github.com/PerrySmithMoss/instagram-clone/actions/runs/333/attempts/2",
     );
-    const identity = write.find((arg) => arg.startsWith("external_id="));
-    assert.deepEqual(JSON.parse(identity.slice("external_id=".length)), {
+    assert.deepEqual(JSON.parse(body.external_id), {
       deployment: 101,
       status: 202,
       origin,

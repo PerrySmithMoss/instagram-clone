@@ -35,6 +35,10 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Identify the active Vercel deployment
         id: select
         env:
@@ -42,7 +46,7 @@ jobs:
           EVENT_REVISION: ${{ github.event.deployment.sha }}
           EVENT_DEPLOYMENT: ${{ github.event.deployment.id }}
           EVENT_STATUS: ${{ github.event.deployment_status.id }}
-        run: bash scripts/production-release.sh select
+        run: node scripts/production-release.mjs select
 
   smoke:
     needs: release
@@ -93,6 +97,10 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: >-
           Record production ${{ needs.release.outputs.deployment }}/${{ needs.release.outputs.status }}
           at ${{ needs.release.outputs.sha }}
@@ -108,4 +116,4 @@ jobs:
           PROBE_ATTEMPT: ${{ needs.smoke.outputs.attempt }}
           PROBE_STARTED: ${{ needs.smoke.outputs.started }}
           PROBE_COMPLETED: ${{ needs.smoke.outputs.completed }}
-        run: bash scripts/production-release.sh report
+        run: node scripts/production-release.mjs report
