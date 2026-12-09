@@ -1,0 +1,56 @@
+name: Worker and production health
+
+on:
+  schedule:
+    - cron: "13,53 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: maintenance-health
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    if: >-
+      github.repository == 'PerrySmithMoss/instagram-clone' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'schedule' &&
+      github.actor_id == '59027997' &&
+      github.workflow_sha == github.sha &&
+      vars.MAINTENANCE_HEALTH_ENABLED == 'true'
+    environment: maintenance-email
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      checks: read
+      deployments: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: PerrySmithMoss/repo-maintenance
+          ref: "38305195e4b6d0e78e4fe1140a5aafd716e7988f"
+          token: ${{ secrets.MAINTENANCE_EMAIL_WORKER_READ_TOKEN }}
+          persist-credentials: false
+          path: health-worker
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.0"
+          package-manager-cache: false
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        working-directory: health-worker
+      - name: Publish private health report and reconcile alerts
+        working-directory: health-worker
+        run: node scripts/hosted-health.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAINTENANCE_EMAIL_WORKER_READ_TOKEN: ${{ secrets.MAINTENANCE_EMAIL_WORKER_READ_TOKEN }}
+          MAINTENANCE_HEALTH_REPORT_TOKEN: ${{ secrets.MAINTENANCE_HEALTH_REPORT_TOKEN }}
+          MAINTENANCE_HEALTH_REPORT_ISSUE: ${{ vars.MAINTENANCE_HEALTH_REPORT_ISSUE }}
+          MAINTENANCE_EMAIL_REDIS_URL: ${{ secrets.MAINTENANCE_EMAIL_REDIS_URL }}
+          MAINTENANCE_EMAIL_REDIS_TOKEN: ${{ secrets.MAINTENANCE_EMAIL_REDIS_TOKEN }}
+          MAINTENANCE_EMAIL_RESEND_KEY: ${{ secrets.MAINTENANCE_EMAIL_RESEND_KEY }}
+          MAINTENANCE_EMAIL_FROM: ${{ secrets.MAINTENANCE_EMAIL_FROM }}
+          MAINTENANCE_EMAIL_TO: ${{ secrets.MAINTENANCE_EMAIL_TO }}
