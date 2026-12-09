@@ -4,7 +4,7 @@ on:
   deployment_status:
   workflow_dispatch:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "43 * * * *"
 
 concurrency:
   group: photo-journal-smoke-${{ github.event.deployment.environment || 'Production' }}-${{ github.event.deployment_status.state || 'success' }}
