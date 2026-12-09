@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: PerrySmithMoss/repo-maintenance
-          ref: "138ed467071beb06f3492ab0b0db5a0958d7107c"
+          ref: "5071ffd3aee2c1c1d794697a51ca5a85a48c7114"
           token: ${{ secrets.MAINTENANCE_EMAIL_WORKER_READ_TOKEN }}
           persist-credentials: false
           path: notification-worker
